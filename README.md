@@ -52,21 +52,25 @@ Energy dashboard.
 
 ## Price card
 
-The integration includes a dashboard card showing today's or tomorrow's hourly prices, the
-selected hour's price relative to the day average, and the day's average, cheapest and most
-expensive hour. It is loaded automatically; add it from the card picker (**NextEnergy
-prijzen**) or with:
+The integration includes a dashboard card that draws the hourly prices with Home Assistant's
+built-in chart, in the style of the Energy dashboard's Electricity and Gas cards. It shows today
+by default; once tomorrow's prices are published (around 13:00) the arrows in the header switch
+to tomorrow. Bars are coloured cheap / average / expensive relative to the day's average and the
+current hour is drawn solid. The header shows the current price (today) or the day's average
+(tomorrow).
+It is loaded automatically; add it from the card picker (**NextEnergy prijzen**) or with:
 
 ```yaml
 type: custom:nextenergy-price-card
 ```
 
-Tap or hover a bar to see that hour. Optional settings:
+Hover or tap a bar for that hour's price. Optional settings:
 
 ```yaml
 type: custom:nextenergy-price-card
 entity: sensor.nextenergy_current_price  # or sensor.nextenergy_current_market_price
-decimals: 2                              # decimals of the hourly prices
+title: Stroomprijs                       # card title
+decimals: 2                              # decimals of the prices
 ```
 
 ## Automations
