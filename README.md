@@ -54,10 +54,9 @@ Energy dashboard.
 
 The integration includes a dashboard card that draws the hourly prices with Home Assistant's
 built-in chart, in the style of the Energy dashboard's Electricity and Gas cards. It shows today
-by default; once tomorrow's prices are published (around 13:00) the arrows in the header switch
-to tomorrow. Bars are coloured cheap / average / expensive relative to the day's average and the
-current hour is drawn solid. The header shows the current price (today) or the day's average
-(tomorrow).
+by default; once tomorrow's prices are published (around 13:00) the **Morgen** button in the
+header switches to tomorrow, and **Vandaag** back. Bars are coloured cheap / average / expensive
+relative to the day's average and the current hour is drawn solid.
 It is loaded automatically; add it from the card picker (**NextEnergy prijzen**) or with:
 
 ```yaml

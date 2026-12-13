@@ -12,9 +12,6 @@
 const DEFAULT_ENTITY = "sensor.nextenergy_current_price";
 const DEFAULT_TITLE = "Stroomprijs";
 
-const MDI_CHEVRON_LEFT = "M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z";
-const MDI_CHEVRON_RIGHT = "M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z";
-
 // Relative to the day's average price.
 const CHEAP_BELOW = -0.1;
 const EXPENSIVE_ABOVE = 0.05;
@@ -36,15 +33,8 @@ const STYLE = `
   .day {
     font-size: var(--ha-font-size-m, 14px); line-height: 1.4; color: var(--secondary-text-color);
   }
-  .actions { display: flex; align-items: center; gap: 2px; }
-  .actions ha-icon-button { --mdc-icon-button-size: 36px; --mdc-icon-size: 20px; color: var(--secondary-text-color); }
-  .chip {
-    font-size: var(--ha-font-size-m, 14px); font-weight: var(--ha-font-weight-medium, 500);
-    padding: var(--ha-space-1, 4px) var(--ha-space-2, 8px);
-    border-radius: var(--ha-border-radius-md, 8px); border: 1px solid var(--divider-color);
-    white-space: nowrap; font-variant-numeric: tabular-nums;
-  }
-  .content { padding: 0 16px 16px; position: relative; }
+  .switch { flex: none; }
+  .content { padding: 0 16px 24px; position: relative; }
   .empty { padding: 16px 0 8px; color: var(--secondary-text-color); }
 `;
 
@@ -184,24 +174,16 @@ class NextEnergyPriceCard extends HTMLElement {
         <ha-card>
           <div class="card-header">
             <div class="heading"><span class="title"></span><span class="day"></span></div>
-            <div class="actions">
-              <span class="chip" hidden></span>
-              <ha-icon-button class="prev" label="Vandaag"></ha-icon-button>
-              <ha-icon-button class="next" label="Morgen"></ha-icon-button>
-            </div>
+            <ha-button class="switch" appearance="plain" size="small"></ha-button>
           </div>
           <div class="content"></div>
         </ha-card>`;
       this._card = this.shadowRoot.querySelector("ha-card");
-      const prev = this.shadowRoot.querySelector(".prev");
-      const next = this.shadowRoot.querySelector(".next");
-      prev.path = MDI_CHEVRON_LEFT;
-      next.path = MDI_CHEVRON_RIGHT;
-      prev.addEventListener("click", () => this._switchDay(false));
-      next.addEventListener("click", () => this._switchDay(true));
+      this.shadowRoot
+        .querySelector(".switch")
+        .addEventListener("click", () => this._switchDay(!this._showTomorrow));
     }
     const root = this.shadowRoot;
-    const chip = root.querySelector(".chip");
     const content = root.querySelector(".content");
     root.querySelector(".title").textContent = this._config.title;
 
@@ -212,19 +194,17 @@ class NextEnergyPriceCard extends HTMLElement {
     if (!tomorrow.length) this._showTomorrow = false;
     const prices = this._showTomorrow ? tomorrow : today;
 
-    const prev = root.querySelector(".prev");
-    const next = root.querySelector(".next");
-    prev.disabled = !this._showTomorrow;
-    next.disabled = this._showTomorrow || !tomorrow.length;
-    next.label = tomorrow.length ? "Morgen" : "Prijzen voor morgen worden rond 13:00 gepubliceerd";
-    next.title = next.label;
-    prev.title = prev.label;
+    // One button switches between the days: "Morgen" (disabled until tomorrow's prices are
+    // published) while today is showing, "Vandaag" while tomorrow is showing.
+    const button = root.querySelector(".switch");
+    button.textContent = this._showTomorrow ? "Vandaag" : "Morgen";
+    button.disabled = !this._showTomorrow && !tomorrow.length;
+    button.title = button.disabled ? "Prijzen voor morgen worden rond 13:00 gepubliceerd" : "";
     root.querySelector(".day").textContent = prices.length
       ? `${this._showTomorrow ? "Morgen" : "Vandaag"}, ${this._day(prices[0].start)}`
       : "";
 
     if (!state || !prices.length) {
-      chip.hidden = true;
       this._chart = null;
       content.innerHTML = `<div class="empty">${
         state ? "Nog geen prijzen beschikbaar." : `Entiteit ${this._config.entity} niet gevonden.`
@@ -234,19 +214,6 @@ class NextEnergyPriceCard extends HTMLElement {
 
     const now = Date.now();
     const current = prices.find((p) => p.start <= now && now < p.end);
-    chip.hidden = false;
-    if (current) {
-      // Today: the current price.
-      chip.textContent = `${this._euro(current.value)}/kWh`;
-      chip.title =
-        `Nu, ${this._time(current.start)}: ${this._percent(current.delta)} t.o.v. dag-gemiddelde ` +
-        `${this._euro(current.average, 3)}`;
-    } else {
-      // Tomorrow: the day's average.
-      chip.textContent = `gem. ${this._euro(prices[0].average, 3)}/kWh`;
-      const cheapest = prices.reduce((a, b) => (b.value < a.value ? b : a));
-      chip.title = `Goedkoopst: ${this._euro(cheapest.value)} om ${this._time(cheapest.start)}`;
-    }
 
     if (!customElements.get("ha-chart-base")) return; // connectedCallback renders again once loaded.
 
