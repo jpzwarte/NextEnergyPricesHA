@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import aiohttp
@@ -14,7 +15,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.loader import async_get_integration
 
 from .api import NextEnergyClient
 from .const import DOMAIN
@@ -37,10 +37,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await hass.http.async_register_static_paths(
         [StaticPathConfig(CARD_URL, str(CARD_FILE), cache_headers=False)]
     )
-    integration = await async_get_integration(hass, DOMAIN)
-    # The version busts the browser cache after an update.
-    add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
+    # A hash of the card's contents busts the browser cache whenever the card changes,
+    # also for updates that keep the integration's version (such as a new commit).
+    card_hash = await hass.async_add_executor_job(_file_hash, CARD_FILE)
+    add_extra_js_url(hass, f"{CARD_URL}?v={card_hash}")
     return True
+
+
+def _file_hash(path: Path) -> str:
+    """Return a short hash of a file's contents."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: NextEnergyConfigEntry) -> bool:
