@@ -121,6 +121,7 @@ async def test_auth_failure_starts_reauth(hass: HomeAssistant, mock_client) -> N
 
 
 async def test_card_is_served_and_registered(hass: HomeAssistant) -> None:
+    import hashlib
     from pathlib import Path
     from unittest.mock import AsyncMock, MagicMock
 
@@ -135,4 +136,6 @@ async def test_card_is_served_and_registered(hass: HomeAssistant) -> None:
     assert path.url_path == "/nextenergy/nextenergy-price-card.js"
     assert Path(path.path).is_file()
     (url,) = hass.data[DATA_EXTRA_MODULE_URL]
-    assert url.startswith("/nextenergy/nextenergy-price-card.js?v=")
+    # The cache-busting parameter is a hash of the card, so it changes with every card change.
+    card_hash = hashlib.sha256(Path(path.path).read_bytes()).hexdigest()[:12]
+    assert url == f"/nextenergy/nextenergy-price-card.js?v={card_hash}"
